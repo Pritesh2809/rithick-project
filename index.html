@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshBite Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{
+            --bg:#f7f5f0;--surface:#fff;--surface2:#f0ede8;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);
+            --text:#1a1a18;--muted:#6b6b67;--accent:#c9501a;--accent-light:#fdf0ea;--accent-border:#f3c3a8;
+            --green:#1d6b3a;--green-light:#edf6f0;--amber:#a05c10;--amber-light:#fef5e4;--red:#b91c1c;--red-light:#fef2f2;
+            --sidebar-w:220px;--radius:10px;--radius-lg:14px;--shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+        }
+        .dark{
+            --bg:#141412;--surface:#1e1d1b;--surface2:#262521;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);
+            --text:#f0ede8;--muted:#8f8c87;--accent:#e8713c;--accent-light:#2a1e16;--accent-border:#5a2e14;
+            --green:#4caf72;--green-light:#162a1e;--amber:#d4922a;--amber-light:#271e10;--red:#f87171;--red-light:#2a1515;
+        }
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;transition:background .3s,color .3s}
+        #sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:transform .25s ease}
+        .sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+        .logo-icon{width:30px;height:30px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+        .logo-text{font-weight:600;font-size:15px}
+        .sidebar-nav{padding:12px 10px;flex:1;overflow-y:auto}
+        .nav-label{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);padding:0 10px;margin:12px 0 4px}
+        .nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13.5px;color:var(--muted);transition:background .15s,color .15s;user-select:none}
+        .nav-item:hover{background:var(--surface2);color:var(--text)}
+        .nav-item.active{background:var(--accent-light);color:var(--accent);font-weight:500}
+        .nav-icon{font-size:14px;width:18px;text-align:center}
+        .sidebar-footer{padding:12px 10px;border-top:1px solid var(--border)}
+        .user-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;transition:background .15s}
+        .user-row:hover{background:var(--surface2)}
+        .avatar{width:28px;height:28px;border-radius:50%;background:var(--accent-light);color:var(--accent);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--accent-border)}
+        .user-name{font-size:12.5px;font-weight:500}
+        .user-role{font-size:11px;color:var(--muted)}
+        #main{margin-left:var(--sidebar-w);flex:1;min-width:0;display:flex;flex-direction:column}
+        #topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50}
+        #menu-btn{display:none;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 10px;cursor:pointer;font-size:16px;color:var(--text)}
+        .topbar-title{font-size:15px;font-weight:600;flex:1}
+        .topbar-right{display:flex;align-items:center;gap:8px}
+        input[type=date]{font-family:'DM Sans',sans-serif;font-size:13px;background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:7px 10px;cursor:pointer;outline:none}
+        .btn-icon{background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:7px 10px;cursor:pointer;font-size:14px;color:var(--text);transition:background .15s;font-family:'DM Sans',sans-serif;position:relative}
+        .btn-icon:hover{background:var(--border2)}
+        #content{padding:24px;flex:1}
+        .page{display:none}
+        .page.active{display:block}
+        .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;margin-bottom:20px}
+        .card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+        .card-title{font-size:13.5px;font-weight:600}
+        .card-body{padding:16px 20px}
+        .btn{font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 14px;border-radius:7px;cursor:pointer;border:1px solid var(--border2);background:var(--surface2);color:var(--text);transition:background .15s,transform .1s;font-weight:500}
+        .btn:hover{background:var(--border2)}
+        .btn:active{transform:scale(.98)}
+        .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+        .btn-primary:hover{opacity:.88}
+        .btn-danger{background:var(--red-light);color:var(--red);border-color:transparent}
+        .btn-danger:hover{opacity:.8}
+        .btn-sm{padding:5px 10px;font-size:12px}
+        .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:22px}
+        .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;box-shadow:var(--shadow)}
+        .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;font-weight:500}
+        .kpi-value{font-size:22px;font-weight:600;letter-spacing:-.5px}
+        .kpi-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 7px;border-radius:5px;margin-top:6px}
+        .kpi-badge.up{background:var(--green-light);color:var(--green)}
+        .kpi-badge.down{background:var(--amber-light);color:var(--amber)}
+        .kpi-badge.neutral{background:var(--surface2);color:var(--muted)}
+        .charts-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:22px}
+        .tbl-wrap{overflow-x:auto}
+        table{width:100%;border-collapse:collapse}
+        thead th{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:10px 20px;border-bottom:1px solid var(--border);text-align:left;background:var(--surface2);white-space:nowrap}
+        tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+        tbody tr:last-child{border-bottom:none}
+        tbody tr:hover{background:var(--surface2)}
+        tbody td{padding:11px 20px;font-size:13.5px}
+        .tbl-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+        .search-bar{position:relative}
+        .search-bar::before{content:'⌕';position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none}
+        .search-bar input{font-family:'DM Sans',sans-serif;font-size:13px;background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:7px 12px 7px 30px;outline:none;width:200px;transition:border-color .15s}
+        .search-bar input:focus{border-color:var(--accent)}
+        select.flt{font-family:'DM Sans',sans-serif;font-size:13px;background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:7px 10px;outline:none;cursor:pointer}
+        .badge{font-size:11px;font-weight:500;padding:3px 9px;border-radius:5px;display:inline-block}
+        .badge.delivered,.badge.active,.badge.available{background:var(--green-light);color:var(--green)}
+        .badge.pending,.badge.inactive{background:var(--amber-light);color:var(--amber)}
+        .badge.cancelled,.badge.unavailable{background:var(--red-light);color:var(--red)}
+        .insight-strip{background:var(--accent-light);border:1px solid var(--accent-border);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:flex-start;gap:10px;font-size:13.5px;margin-bottom:22px}
+        .insight-icon{font-size:16px;margin-top:1px;flex-shrink:0}
+        .insight-text strong{color:var(--accent)}
+        .summary-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+        .summary-row h1{font-size:18px;font-weight:600;letter-spacing:-.3px}
+        .date-chip{font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+        .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+        .page-header h1{font-size:18px;font-weight:600;letter-spacing:-.3px}
+        .page-header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+        .toolbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px}
+        .toolbar-left,.toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+        #notifPanel{position:fixed;top:56px;right:16px;width:300px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:200;display:none}
+        .notif-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+        .notif-header span{font-size:13.5px;font-weight:600}
+        .notif-item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;display:flex;gap:10px}
+        .notif-item:last-child{border-bottom:none}
+        .notif-item:hover{background:var(--surface2)}
+        .notif-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:4px}
+        .notif-title{font-size:13px;font-weight:500}
+        .notif-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+        #modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:300;display:none;align-items:center;justify-content:center}
+        #modalOverlay.open{display:flex}
+        #modal{background:var(--surface);border-radius:var(--radius-lg);width:420px;max-width:92vw;border:1px solid var(--border)}
+        .modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+        .modal-header h3{font-size:15px;font-weight:600}
+        .modal-close{background:none;border:none;cursor:pointer;font-size:18px;color:var(--muted);line-height:1}
+        .modal-body{padding:20px}
+        .modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+        .form-group{margin-bottom:16px}
+        .form-group label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+        .form-group input,.form-group select,.form-group textarea{width:100%;font-family:'DM Sans',sans-serif;font-size:13.5px;background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:9px 12px;outline:none;transition:border-color .15s}
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent)}
+        .analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+        .setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border)}
+        .setting-row:last-child{border-bottom:none}
+        .stitle{font-size:13.5px;font-weight:500}
+        .sdesc{font-size:12px;color:var(--muted);margin-top:2px}
+        .toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+        .toggle input{opacity:0;width:0;height:0}
+        .toggle-slider{position:absolute;inset:0;background:var(--border2);border-radius:22px;cursor:pointer;transition:.2s}
+        .toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+        .toggle input:checked+.toggle-slider{background:var(--accent)}
+        .toggle input:checked+.toggle-slider::before{transform:translateX(18px)}
+        #overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:90}
+        .items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;padding:20px}
+        .item-card{background:var(--surface2);border-radius:var(--radius);padding:14px;border:1px solid var(--border);transition:border-color .15s}
+        .item-card:hover{border-color:var(--border2)}
+        .item-emoji{font-size:28px;margin-bottom:8px}
+        .item-name{font-size:14px;font-weight:600;margin-bottom:3px}
+        .item-cat{font-size:12px;color:var(--muted);margin-bottom:6px}
+        .item-price{font-size:16px;font-weight:600;color:var(--accent)}
+        .item-footer{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+        .cust-avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-light);color:var(--accent);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;border:1px solid var(--accent-border);flex-shrink:0}
+        .progress-wrap{background:var(--surface2);border-radius:99px;height:6px;overflow:hidden;margin-top:6px}
+        .progress-bar{height:100%;border-radius:99px;background:var(--accent)}
+        .pill-toggle{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:3px;gap:2px}
+        .pill-btn{padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12.5px;font-weight:500;border:none;background:none;color:var(--muted);transition:background .15s,color .15s;font-family:'DM Sans',sans-serif}
+        .pill-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+        .empty-msg{text-align:center;padding:32px;color:var(--muted);font-size:13.5px}
+        .empty-icon{font-size:32px;margin-bottom:8px}
+        #toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:13.5px;z-index:999;opacity:0;transition:opacity .25s;pointer-events:none}
+        @media(max-width:800px){
+            #sidebar{transform:translateX(calc(-1 * var(--sidebar-w)))}
+            #sidebar.open{transform:translateX(0)}
+            #main{margin-left:0}
+            #menu-btn{display:flex;align-items:center}
+            .charts-row,.analytics-grid{grid-template-columns:1fr}
+            #content{padding:16px}
+        }
+        @media(max-width:540px){
+            .kpi-grid{grid-template-columns:1fr 1fr}
+            .topbar-right input[type=date]{display:none}
+            #notifPanel{width:260px}
+        }
+    </style>
+</head>
+<body>
+
+<div id="toast"></div>
+<div id="overlay" onclick="closeSidebar()"></div>
+
+<!-- NOTIFICATION PANEL -->
+<div id="notifPanel">
+    <div class="notif-header">
+        <span>Notifications</span>
+        <button class="btn btn-sm" onclick="markAllRead()">Mark all read</button>
+    </div>
+    <div class="notif-item" onclick="closeNotif()">
+        <div class="notif-dot"></div>
+        <div><div class="notif-title">New order #1043 received</div><div class="notif-sub">Chicken Biryani · 2 min ago</div></div>
+    </div>
+    <div class="notif-item" onclick="closeNotif()">
+        <div class="notif-dot"></div>
+        <div><div class="notif-title">Order #1038 was cancelled</div><div class="notif-sub">Masala Dosa · 18 min ago</div></div>
+    </div>
+    <div class="notif-item" onclick="closeNotif()" style="opacity:.5">
+        <div style="width:7px;height:7px;border-radius:50%;background:var(--border2);flex-shrink:0;margin-top:4px"></div>
+        <div><div class="notif-title">Peak hour alert: 8 PM</div><div class="notif-sub">22 orders in queue · 1 hr ago</div></div>
+    </div>
+</div>
+
+<!-- MODAL -->
+<div id="modalOverlay" onclick="closeModalOutside(event)">
+    <div id="modal">
+        <div class="modal-header">
+            <h3 id="modalTitle">Modal</h3>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-primary" id="modalConfirmBtn" onclick="modalConfirm()">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">🍽</div>
+        <span class="logo-text">FreshBite</span>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">Overview</div>
+        <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard',this)"><span class="nav-icon">⊞</span> Dashboard</div>
+        <div class="nav-item" data-page="analytics" onclick="navigate('analytics',this)"><span class="nav-icon">◈</span> Analytics</div>
+        <div class="nav-label">Operations</div>
+        <div class="nav-item" data-page="orders" onclick="navigate('orders',this)"><span class="nav-icon">◎</span> Orders</div>
+        <div class="nav-item" data-page="menu" onclick="navigate('menu',this)"><span class="nav-icon">◇</span> Menu Items</div>
+        <div class="nav-item" data-page="customers" onclick="navigate('customers',this)"><span class="nav-icon">◉</span> Customers</div>
+        <div class="nav-label">Account</div>
+        <div class="nav-item" data-page="settings" onclick="navigate('settings',this)"><span class="nav-icon">⚙</span> Settings</div>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-row" onclick="navigate('settings', document.querySelector('[data-page=settings]'))">
+            <div class="avatar">AM</div>
+            <div><div class="user-name">Arjun M.</div><div class="user-role">Restaurant Owner</div></div>
+        </div>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<div id="main">
+    <header id="topbar">
+        <button id="menu-btn" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title" id="topbarTitle">Dashboard</span>
+        <div class="topbar-right">
+            <input type="date" id="datePicker">
+            <button class="btn-icon" id="darkBtn" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+            <button class="btn-icon" id="notifBtn" onclick="toggleNotif()">
+                🔔<span id="notifDot" style="position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--accent)"></span>
+            </button>
+        </div>
+    </header>
+
+    <main id="content">
+
+        <!-- DASHBOARD -->
+        <div class="page active" id="page-dashboard">
+            <div class="summary-row">
+                <h1>Today's Overview</h1>
+                <span class="date-chip" id="dateLabel"></span>
+            </div>
+            <div class="insight-strip">
+                <span class="insight-icon">⚡</span>
+                <span class="insight-text"><strong>Biryani</strong> is your top seller — 35% of total orders. Consider a combo deal to push average order value above ₹300.</span>
+            </div>
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Orders Today</div><div class="kpi-value">120</div><div class="kpi-badge up">↑ 14% vs yesterday</div></div>
+                <div class="kpi-card"><div class="kpi-label">Revenue</div><div class="kpi-value">₹18,500</div><div class="kpi-badge up">↑ 8% vs yesterday</div></div>
+                <div class="kpi-card"><div class="kpi-label">Avg Order Value</div><div class="kpi-value">₹154</div><div class="kpi-badge down">↓ 2% vs yesterday</div></div>
+                <div class="kpi-card"><div class="kpi-label">Peak Hour</div><div class="kpi-value">8 PM</div><div class="kpi-badge neutral">22 orders/hr</div></div>
+                <div class="kpi-card"><div class="kpi-label">Top Item</div><div class="kpi-value">Biryani</div><div class="kpi-badge up">42 orders</div></div>
+                <div class="kpi-card"><div class="kpi-label">Pending</div><div class="kpi-value">7</div><div class="kpi-badge down">3 in queue</div></div>
+            </div>
+            <div class="charts-row">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Weekly Sales</span>
+                        <button class="btn btn-sm" id="chartToggleBtn" onclick="toggleChartType()">Switch to Bar</button>
+                    </div>
+                    <div class="card-body" style="height:220px;position:relative"><canvas id="salesChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Top Items</span><span style="font-size:12px;color:var(--muted)">This week</span></div>
+                    <div class="card-body" style="height:220px;position:relative"><canvas id="itemChart"></canvas></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="toolbar">
+                    <span class="card-title">Recent Orders</span>
+                    <div class="toolbar-right">
+                        <select class="flt" id="dashStatusFilter" onchange="filterDash()">
+                            <option value="">All Status</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="pending">Pending</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                        <div class="search-bar"><input type="text" id="dashSearch" placeholder="Search..." oninput="filterDash()"></div>
+                    </div>
+                </div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>Order ID</th><th>Customer</th><th>Item</th><th>Amount</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody id="dashTable"></tbody>
+                    </table>
+                    <div class="empty-msg" id="dashEmpty" style="display:none"><div class="empty-icon">🔍</div>No orders match.</div>
+                </div>
+                <div class="tbl-footer">
+                    <span style="font-size:12px;color:var(--muted)" id="dashCount"></span>
+                    <div style="display:flex;gap:6px">
+                        <button class="btn btn-sm" id="dashPrev" onclick="changePage('dash',-1)">← Prev</button>
+                        <button class="btn btn-sm" id="dashNext" onclick="changePage('dash',1)">Next →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANALYTICS -->
+        <div class="page" id="page-analytics">
+            <div class="page-header">
+                <h1>Analytics</h1>
+                <div class="page-header-right">
+                    <div class="pill-toggle" id="anPeriodToggle">
+                        <button class="pill-btn active" onclick="setAnalyticsPeriod('week',this)">Week</button>
+                        <button class="pill-btn" onclick="setAnalyticsPeriod('month',this)">Month</button>
+                        <button class="pill-btn" onclick="setAnalyticsPeriod('year',this)">Year</button>
+                    </div>
+                    <button class="btn btn-primary" onclick="exportReport()">Export Report</button>
+                </div>
+            </div>
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Total Revenue</div><div class="kpi-value" id="an-rev">₹1,18,400</div><div class="kpi-badge up">↑ 22% vs prev</div></div>
+                <div class="kpi-card"><div class="kpi-label">Total Orders</div><div class="kpi-value" id="an-ord">842</div><div class="kpi-badge up">↑ 17%</div></div>
+                <div class="kpi-card"><div class="kpi-label">New Customers</div><div class="kpi-value" id="an-cust">96</div><div class="kpi-badge up">↑ 9%</div></div>
+                <div class="kpi-card"><div class="kpi-label">Cancelled Rate</div><div class="kpi-value" id="an-cancel">5.2%</div><div class="kpi-badge down">↑ 0.4%</div></div>
+            </div>
+            <div class="analytics-grid">
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Revenue Trend</span></div>
+                    <div class="card-body" style="height:220px;position:relative"><canvas id="revChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Orders by Hour</span></div>
+                    <div class="card-body" style="height:220px;position:relative"><canvas id="hourChart"></canvas></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title">Category Performance</span></div>
+                <div class="card-body"><div id="catPerf"></div></div>
+            </div>
+        </div>
+
+        <!-- ORDERS -->
+        <div class="page" id="page-orders">
+            <div class="page-header">
+                <h1>Orders</h1>
+                <div class="page-header-right">
+                    <button class="btn" onclick="exportOrders()">Export CSV</button>
+                    <button class="btn btn-primary" onclick="openAddOrder()">+ New Order</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <select class="flt" id="ordStatusFilter" onchange="renderOrdersTable()">
+                            <option value="">All Status</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="pending">Pending</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-right">
+                        <div class="search-bar"><input type="text" id="ordSearch" placeholder="Search orders..." oninput="renderOrdersTable()"></div>
+                    </div>
+                </div>
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>Order ID</th><th>Customer</th><th>Item</th><th>Amount</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="ordTable"></tbody>
+                    </table>
+                    <div class="empty-msg" id="ordEmpty" style="display:none"><div class="empty-icon">📦</div>No orders found.</div>
+                </div>
+                <div class="tbl-footer">
+                    <span style="font-size:12px;color:var(--muted)" id="ordCount"></span>
+                    <div style="display:flex;gap:6px">
+                        <button class="btn btn-sm" id="ordPrev" onclick="changePage('ord',-1)">← Prev</button>
+                        <button class="btn btn-sm" id="ordNext" onclick="changePage('ord',1)">Next →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MENU -->
+        <div class="page" id="page-menu">
+            <div class="page-header">
+                <h1>Menu Items</h1>
+                <div class="page-header-right">
+                    <div class="search-bar"><input type="text" id="menuSearch" placeholder="Search menu..." oninput="renderMenu()"></div>
+                    <button class="btn btn-primary" onclick="openAddItem()">+ Add Item</button>
+                </div>
+            </div>
+            <div class="card" style="overflow:visible">
+                <div class="toolbar">
+                    <div class="pill-toggle" id="menuFilter">
+                        <button class="pill-btn active" onclick="setMenuCat('',this)">All</button>
+                        <button class="pill-btn" onclick="setMenuCat('Main',this)">Main</button>
+                        <button class="pill-btn" onclick="setMenuCat('Snacks',this)">Snacks</button>
+                        <button class="pill-btn" onclick="setMenuCat('Drinks',this)">Drinks</button>
+                    </div>
+                    <span style="font-size:12px;color:var(--muted)" id="menuCount"></span>
+                </div>
+                <div id="menuGrid" class="items-grid"></div>
+            </div>
+        </div>
+
+        <!-- CUSTOMERS -->
+        <div class="page" id="page-customers">
+            <div class="page-header">
+                <h1>Customers</h1>
+                <div class="page-header-right">
+                    <div class="search-bar"><input type="text" id="custSearch" placeholder="Search customers..." oninput="renderCustomers()"></div>
+                    <button class="btn btn-primary" onclick="openAddCustomer()">+ Add Customer</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="tbl-wrap">
+                    <table>
+                        <thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Total Spent</th><th>Last Order</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="custTable"></tbody>
+                    </table>
+                    <div class="empty-msg" id="custEmpty" style="display:none"><div class="empty-icon">👥</div>No customers found.</div>
+                </div>
+                <div class="tbl-footer">
+                    <span style="font-size:12px;color:var(--muted)" id="custCount"></span>
+                    <div style="display:flex;gap:6px">
+                        <button class="btn btn-sm" id="custPrev" onclick="changePage('cust',-1)">← Prev</button>
+                        <button class="btn btn-sm" id="custNext" onclick="changePage('cust',1)">Next →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="page" id="page-settings">
+            <div class="page-header">
+                <h1>Settings</h1>
+                <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title">Restaurant Profile</span></div>
+                <div class="card-body">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                        <div class="form-group"><label>Restaurant Name</label><input type="text" value="FreshBite Kitchen"></div>
+                        <div class="form-group"><label>Owner Name</label><input type="text" value="Arjun Mehra"></div>
+                        <div class="form-group"><label>Email</label><input type="email" value="arjun@freshbite.in"></div>
+                        <div class="form-group"><label>Phone</label><input type="tel" value="+91 98765 43210"></div>
+                        <div class="form-group" style="grid-column:1/-1"><label>Address</label><input type="text" value="12, Ganesh Nagar, Coimbatore - 641002"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title">Preferences</span></div>
+                <div class="setting-row"><div><div class="stitle">Dark Mode</div><div class="sdesc">Switch to dark theme</div></div><label class="toggle"><input type="checkbox" id="darkToggle" onchange="syncDarkToggle()"><span class="toggle-slider"></span></label></div>
+                <div class="setting-row"><div><div class="stitle">Order Notifications</div><div class="sdesc">Get alerts for new orders</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                <div class="setting-row"><div><div class="stitle">Peak Hour Alerts</div><div class="sdesc">Notify when orders spike</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                <div class="setting-row"><div><div class="stitle">Email Reports</div><div class="sdesc">Daily summary via email</div></div><label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title">Danger Zone</span></div>
+                <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap">
+                    <button class="btn btn-danger" onclick="confirmReset()">Reset Dashboard Data</button>
+                    <button class="btn btn-danger" onclick="showToast('Account deletion requires email confirmation.')">Delete Account</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script>
+    // DATA
+    const allOrders=[
+        {id:'#1042',customer:'Rahul Sharma',item:'Pizza Margherita',amount:'₹350',time:'7:12 PM',status:'delivered'},
+        {id:'#1041',customer:'Anjali Mehra',item:'Chicken Biryani',amount:'₹280',time:'6:58 PM',status:'delivered'},
+        {id:'#1040',customer:'Kiran Patel',item:'Veg Burger',amount:'₹180',time:'6:44 PM',status:'pending'},
+        {id:'#1039',customer:'Sneha Rao',item:'Paneer Wrap',amount:'₹220',time:'6:30 PM',status:'delivered'},
+        {id:'#1038',customer:'Mohan Das',item:'Masala Dosa',amount:'₹150',time:'6:15 PM',status:'cancelled'},
+        {id:'#1037',customer:'Priya Nair',item:'Chicken Biryani',amount:'₹280',time:'6:02 PM',status:'pending'},
+        {id:'#1036',customer:'Arjun Iyer',item:'Butter Chicken',amount:'₹320',time:'5:48 PM',status:'delivered'},
+        {id:'#1035',customer:'Divya Pillai',item:'Veg Thali',amount:'₹200',time:'5:30 PM',status:'delivered'},
+        {id:'#1034',customer:'Ravi Kumar',item:'Chicken Wings',amount:'₹260',time:'5:10 PM',status:'cancelled'},
+        {id:'#1033',customer:'Meena Iyer',item:'Paneer Biryani',amount:'₹250',time:'4:55 PM',status:'delivered'},
+        {id:'#1032',customer:'Suresh B',item:'Masala Chai',amount:'₹60',time:'4:40 PM',status:'delivered'},
+        {id:'#1031',customer:'Lakshmi R',item:'Veg Burger',amount:'₹180',time:'4:20 PM',status:'pending'},
+    ];
+    const menuItems=[
+        {id:1,emoji:'🍛',name:'Chicken Biryani',cat:'Main',price:'₹280',status:'available'},
+        {id:2,emoji:'🍕',name:'Pizza Margherita',cat:'Main',price:'₹350',status:'available'},
+        {id:3,emoji:'🍔',name:'Veg Burger',cat:'Snacks',price:'₹180',status:'available'},
+        {id:4,emoji:'🥙',name:'Paneer Wrap',cat:'Snacks',price:'₹220',status:'available'},
+        {id:5,emoji:'🫓',name:'Masala Dosa',cat:'Main',price:'₹150',status:'unavailable'},
+        {id:6,emoji:'🍗',name:'Butter Chicken',cat:'Main',price:'₹320',status:'available'},
+        {id:7,emoji:'🍱',name:'Veg Thali',cat:'Main',price:'₹200',status:'available'},
+        {id:8,emoji:'🧆',name:'Chicken Wings',cat:'Snacks',price:'₹260',status:'available'},
+        {id:9,emoji:'🍵',name:'Masala Chai',cat:'Drinks',price:'₹60',status:'available'},
+        {id:10,emoji:'🥤',name:'Mango Lassi',cat:'Drinks',price:'₹90',status:'available'},
+        {id:11,emoji:'🥗',name:'Caesar Salad',cat:'Snacks',price:'₹160',status:'unavailable'},
+        {id:12,emoji:'🍦',name:'Kulfi',cat:'Snacks',price:'₹80',status:'available'},
+    ];
+    const customers=[
+        {name:'Rahul Sharma',initials:'RS',phone:'+91 98001 11111',orders:14,spent:'₹4,200',last:'Today',status:'active'},
+        {name:'Anjali Mehra',initials:'AM',phone:'+91 98002 22222',orders:9,spent:'₹2,520',last:'Today',status:'active'},
+        {name:'Kiran Patel',initials:'KP',phone:'+91 98003 33333',orders:6,spent:'₹1,080',last:'Today',status:'active'},
+        {name:'Sneha Rao',initials:'SR',phone:'+91 98004 44444',orders:21,spent:'₹6,380',last:'Yesterday',status:'active'},
+        {name:'Mohan Das',initials:'MD',phone:'+91 98005 55555',orders:3,spent:'₹650',last:'2 days ago',status:'inactive'},
+        {name:'Priya Nair',initials:'PN',phone:'+91 98006 66666',orders:18,spent:'₹5,040',last:'Today',status:'active'},
+        {name:'Arjun Iyer',initials:'AI',phone:'+91 98007 77777',orders:7,spent:'₹2,240',last:'3 days ago',status:'active'},
+        {name:'Divya Pillai',initials:'DP',phone:'+91 98008 88888',orders:11,spent:'₹2,900',last:'Yesterday',status:'active'},
+        {name:'Ravi Kumar',initials:'RK',phone:'+91 98009 99999',orders:2,spent:'₹420',last:'1 week ago',status:'inactive'},
+        {name:'Meena Iyer',initials:'MI',phone:'+91 98010 10101',orders:16,spent:'₹4,800',last:'Today',status:'active'},
+    ];
+
+    const pages={dash:{cur:1,per:5},ord:{cur:1,per:8},cust:{cur:1,per:8}};
+
+    // DATE
+    const today=new Date();
+    document.getElementById('dateLabel').textContent=today.toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    document.getElementById('datePicker').value=today.toISOString().split('T')[0];
+
+    // TOAST
+    function showToast(msg){
+        const t=document.getElementById('toast');
+        t.textContent=msg;t.style.opacity='1';
+        clearTimeout(t._t);t._t=setTimeout(()=>{t.style.opacity='0';},2500);
+    }
+
+    // NAVIGATE
+    const pageTitles={dashboard:'Dashboard',analytics:'Analytics',orders:'Orders',menu:'Menu Items',customers:'Customers',settings:'Settings'};
+    function navigate(id,el){
+        document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+        document.getElementById('page-'+id).classList.add('active');
+        const navEl=el||document.querySelector('[data-page='+id+']');
+        if(navEl)navEl.classList.add('active');
+        document.getElementById('topbarTitle').textContent=pageTitles[id]||id;
+        closeSidebar();
+        if(id==='dashboard'){renderDashTable();buildSalesChart();buildItemChart();}
+        if(id==='analytics'){setTimeout(buildAnalyticsCharts,50);}
+        if(id==='orders')renderOrdersTable();
+        if(id==='menu')renderMenu();
+        if(id==='customers')renderCustomers();
+    }
+
+    // DARK MODE
+    function toggleDark(){
+        document.body.classList.toggle('dark');
+        const dk=document.body.classList.contains('dark');
+        document.getElementById('darkBtn').textContent=dk?'☀️':'🌙';
+        document.getElementById('darkToggle').checked=dk;
+        updateChartColors();
+    }
+    function syncDarkToggle(){
+        const dk=document.getElementById('darkToggle').checked;
+        document.body.classList.toggle('dark',dk);
+        document.getElementById('darkBtn').textContent=dk?'☀️':'🌙';
+        updateChartColors();
+    }
+
+    // SIDEBAR
+    function toggleSidebar(){
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('overlay').style.display=document.getElementById('sidebar').classList.contains('open')?'block':'none';
+    }
+    function closeSidebar(){
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('overlay').style.display='none';
+    }
+
+    // NOTIFICATIONS
+    function toggleNotif(){
+        const p=document.getElementById('notifPanel');
+        p.style.display=p.style.display==='block'?'none':'block';
+    }
+    function closeNotif(){document.getElementById('notifPanel').style.display='none';}
+    function markAllRead(){
+        document.querySelectorAll('#notifPanel .notif-dot').forEach(d=>{d.style.background='var(--border2)';});
+        document.getElementById('notifDot').style.display='none';
+        closeNotif();showToast('All notifications marked as read.');
+    }
+    document.addEventListener('click',e=>{
+        const p=document.getElementById('notifPanel'),b=document.getElementById('notifBtn');
+        if(p.style.display==='block'&&!p.contains(e.target)&&!b.contains(e.target))closeNotif();
+    });
+
+    // MODAL
+    let modalAction=null;
+    function openModal(title,bodyHTML,confirmLabel,action){
+        document.getElementById('modalTitle').textContent=title;
+        document.getElementById('modalBody').innerHTML=bodyHTML;
+        document.getElementById('modalConfirmBtn').textContent=confirmLabel||'Save';
+        document.getElementById('modalConfirmBtn').style.display=action===null?'none':'';
+        modalAction=action;
+        document.getElementById('modalOverlay').classList.add('open');
+    }
+    function closeModal(){document.getElementById('modalOverlay').classList.remove('open');modalAction=null;}
+    function closeModalOutside(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
+    function modalConfirm(){if(modalAction)modalAction();closeModal();}
+
+    // CHARTS
+    const isDk=()=>document.body.classList.contains('dark');
+    const gc=(a)=>isDk()?`rgba(232,113,60,${a})`:`rgba(201,80,26,${a})`;
+    const tc=()=>isDk()?'#8f8c87':'#6b6b67';
+    const grc=()=>isDk()?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';
+    const ttp=()=>({backgroundColor:isDk()?'#1e1d1b':'#fff',titleColor:isDk()?'#f0ede8':'#1a1a18',bodyColor:tc(),borderColor:isDk()?'rgba(255,255,255,.08)':'rgba(0,0,0,.08)',borderWidth:1,padding:10});
+    const sc=(ycb)=>({x:{grid:{color:grc()},ticks:{color:tc(),font:{size:11,family:'DM Sans'}}},y:{grid:{color:grc()},ticks:{color:tc(),font:{size:11,family:'DM Sans'},callback:ycb||undefined}}});
+    let salesChart,itemChart,revChart,hourChart,chartType='line';
+
+    function buildSalesChart(){
+        const el=document.getElementById('salesChart');if(!el)return;
+        if(salesChart)salesChart.destroy();
+        salesChart=new Chart(el,{type:chartType,data:{
+                labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+                datasets:[{label:'Sales',data:[5000,7200,6100,8400,9200,12500,15000],borderColor:gc(1),backgroundColor:chartType==='line'?gc(.08):gc(.7),borderWidth:2,fill:chartType==='line',tension:.4,pointBackgroundColor:gc(1),pointRadius:4,pointHoverRadius:6,borderRadius:chartType==='bar'?5:0}]
+            },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...ttp(),callbacks:{label:c=>'₹'+c.parsed.y.toLocaleString('en-IN')}}},scales:sc(v=>'₹'+(v/1000).toFixed(0)+'k')}});
+    }
+
+    function buildItemChart(){
+        const el=document.getElementById('itemChart');if(!el)return;
+        if(itemChart)itemChart.destroy();
+        itemChart=new Chart(el,{type:'doughnut',data:{
+                labels:['Biryani','Pizza','Burger','Wrap','Dosa'],
+                datasets:[{data:[35,22,18,14,11],backgroundColor:[gc(.85),gc(.6),gc(.4),gc(.22),gc(.1)],borderWidth:0,hoverOffset:6}]
+            },options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{color:tc(),font:{size:11,family:'DM Sans'},padding:10,boxWidth:10,boxHeight:10,usePointStyle:true,pointStyle:'circle'}},tooltip:{...ttp(),callbacks:{label:c=>c.label+': '+c.parsed+'%'}}}}});
+    }
+
+    let analyticsPeriod='week';
+    const anData={
+        week:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],rev:[5000,7200,6100,8400,9200,12500,15000],kpi:{rev:'₹1,18,400',ord:842,cust:96,cancel:'5.2%'}},
+        month:{labels:['Week 1','Week 2','Week 3','Week 4'],rev:[28000,32000,29500,42000],kpi:{rev:'₹1,31,500',ord:960,cust:112,cancel:'4.8%'}},
+        year:{labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],rev:[80000,72000,95000,88000,105000,118000,99000,115000,124000,134000,128000,145000],kpi:{rev:'₹13,03,000',ord:9840,cust:680,cancel:'4.1%'}},
+    };
+
+    function setAnalyticsPeriod(p,el){
+        analyticsPeriod=p;
+        document.querySelectorAll('#anPeriodToggle .pill-btn').forEach(b=>b.classList.remove('active'));
+        el.classList.add('active');
+        buildAnalyticsCharts();
+        const kpi=anData[p].kpi;
+        document.getElementById('an-rev').textContent=kpi.rev;
+        document.getElementById('an-ord').textContent=kpi.ord;
+        document.getElementById('an-cust').textContent=kpi.cust;
+        document.getElementById('an-cancel').textContent=kpi.cancel;
+    }
+
+    function buildAnalyticsCharts(){
+        const d=anData[analyticsPeriod];
+        const re=document.getElementById('revChart');
+        if(re){if(revChart)revChart.destroy();
+            revChart=new Chart(re,{type:'bar',data:{labels:d.labels,datasets:[{data:d.rev,backgroundColor:gc(.7),borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...ttp(),callbacks:{label:c=>'₹'+c.parsed.y.toLocaleString('en-IN')}}},scales:sc(v=>'₹'+(v/1000).toFixed(0)+'k')}});}
+        const he=document.getElementById('hourChart');
+        if(he){if(hourChart)hourChart.destroy();
+            hourChart=new Chart(he,{type:'line',data:{labels:['10AM','12PM','2PM','4PM','6PM','8PM','10PM'],datasets:[{data:[8,14,10,12,18,22,16],borderColor:gc(1),backgroundColor:gc(.08),borderWidth:2,fill:true,tension:.4,pointRadius:3,pointBackgroundColor:gc(1)}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...ttp()}},scales:sc()}});}
+        const cats=[{name:'Biryani',pct:35,orders:294},{name:'Pizza',pct:22,orders:185},{name:'Burger',pct:18,orders:151},{name:'Wraps',pct:14,orders:117},{name:'Drinks',pct:11,orders:95}];
+        document.getElementById('catPerf').innerHTML=cats.map(c=>`<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:500">${c.name}</span><span style="color:var(--muted)">${c.orders} orders · ${c.pct}%</span></div><div class="progress-wrap"><div class="progress-bar" style="width:${c.pct}%"></div></div></div>`).join('');
+    }
+
+    function updateChartColors(){buildSalesChart();buildItemChart();buildAnalyticsCharts();}
+    function toggleChartType(){
+        chartType=chartType==='line'?'bar':'line';
+        document.getElementById('chartToggleBtn').textContent=chartType==='line'?'Switch to Bar':'Switch to Line';
+        buildSalesChart();
+    }
+
+    // ORDERS
+    function getFilteredOrders(sId,stId){
+        const s=(document.getElementById(sId)||{}).value?.toLowerCase()||'';
+        const st=(document.getElementById(stId)||{}).value?.toLowerCase()||'';
+        return allOrders.filter(o=>{
+            const m=!s||(o.id+o.customer+o.item+o.amount+o.time+o.status).toLowerCase().includes(s);
+            return m&&(!st||o.status===st);
+        });
+    }
+
+    function renderOrderRows(tbodyId,rows,withActions){
+        document.getElementById(tbodyId).innerHTML=rows.map(o=>`
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12.5px">${o.id}</span></td>
+      <td>${o.customer}</td><td>${o.item}</td><td>${o.amount}</td>
+      <td style="color:var(--muted);font-size:12.5px">${o.time}</td>
+      <td><span class="badge ${o.status}">${o.status[0].toUpperCase()+o.status.slice(1)}</span></td>
+      <td>${withActions
+            ?`<div style="display:flex;gap:6px"><button class="btn btn-sm" onclick="editOrder('${o.id}')">Edit</button><button class="btn btn-sm btn-danger" onclick="deleteOrder('${o.id}')">Delete</button></div>`
+            :`<button class="btn btn-sm" onclick="navigate('orders',document.querySelector('[data-page=orders]'))">View All →</button>`}
+      </td>
+    </tr>`).join('');
+    }
+
+    function filterDash(){pages.dash.cur=1;renderDashTable();}
+    function renderDashTable(){
+        const f=getFilteredOrders('dashSearch','dashStatusFilter');
+        const {cur,per}=pages.dash,s=(cur-1)*per;
+        renderOrderRows('dashTable',f.slice(s,s+per),false);
+        document.getElementById('dashCount').textContent=`Showing ${Math.min(s+1,f.length||1)}–${Math.min(s+per,f.length)} of ${f.length}`;
+        document.getElementById('dashEmpty').style.display=f.length?'none':'block';
+        document.getElementById('dashPrev').disabled=cur===1;
+        document.getElementById('dashNext').disabled=s+per>=f.length;
+    }
+
+    function renderOrdersTable(){
+        const f=getFilteredOrders('ordSearch','ordStatusFilter');
+        const {cur,per}=pages.ord,s=(cur-1)*per;
+        renderOrderRows('ordTable',f.slice(s,s+per),true);
+        document.getElementById('ordCount').textContent=`Showing ${Math.min(s+1,f.length||1)}–${Math.min(s+per,f.length)} of ${f.length}`;
+        document.getElementById('ordEmpty').style.display=f.length?'none':'block';
+        document.getElementById('ordPrev').disabled=cur===1;
+        document.getElementById('ordNext').disabled=s+per>=f.length;
+    }
+
+    function openAddOrder(){
+        openModal('New Order',`
+    <div class="form-group"><label>Customer Name</label><input type="text" id="m-c" placeholder="e.g. Rahul Sharma"></div>
+    <div class="form-group"><label>Item</label><input type="text" id="m-i" placeholder="e.g. Chicken Biryani"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group"><label>Amount</label><input type="text" id="m-a" placeholder="₹0"></div>
+      <div class="form-group"><label>Status</label><select id="m-s"><option value="pending">Pending</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></div>
+    </div>`,'Add Order',()=>{
+            const c=document.getElementById('m-c').value.trim(),i=document.getElementById('m-i').value.trim();
+            if(!c||!i){showToast('Please fill Customer and Item.');return;}
+            const nid='#'+(parseInt(allOrders[0].id.slice(1))+1);
+            allOrders.unshift({id:nid,customer:c,item:i,amount:document.getElementById('m-a').value||'₹0',time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),status:document.getElementById('m-s').value});
+            pages.ord.cur=1;renderOrdersTable();renderDashTable();showToast('Order added!');
+        });
+    }
+
+    function editOrder(id){
+        const o=allOrders.find(x=>x.id===id);if(!o)return;
+        openModal('Edit Order',`
+    <div class="form-group"><label>Customer Name</label><input type="text" id="m-c" value="${o.customer}"></div>
+    <div class="form-group"><label>Item</label><input type="text" id="m-i" value="${o.item}"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group"><label>Amount</label><input type="text" id="m-a" value="${o.amount}"></div>
+      <div class="form-group"><label>Status</label><select id="m-s"><option value="pending" ${o.status==='pending'?'selected':''}>Pending</option><option value="delivered" ${o.status==='delivered'?'selected':''}>Delivered</option><option value="cancelled" ${o.status==='cancelled'?'selected':''}>Cancelled</option></select></div>
+    </div>`,'Save Changes',()=>{
+            o.customer=document.getElementById('m-c').value;
+            o.item=document.getElementById('m-i').value;
+            o.amount=document.getElementById('m-a').value;
+            o.status=document.getElementById('m-s').value;
+            renderOrdersTable();renderDashTable();showToast('Order updated!');
+        });
+    }
+
+    function deleteOrder(id){
+        openModal('Delete Order',`<p style="font-size:13.5px;color:var(--muted)">Are you sure you want to delete order <strong style="color:var(--text)">${id}</strong>? This cannot be undone.</p>`,'Delete',()=>{
+            allOrders.splice(allOrders.findIndex(x=>x.id===id),1);
+            renderOrdersTable();renderDashTable();showToast('Order deleted.');
+        });
+    }
+
+    function exportOrders(){
+        const csv='Order ID,Customer,Item,Amount,Time,Status\n'+allOrders.map(o=>[o.id,o.customer,o.item,o.amount,o.time,o.status].join(',')).join('\n');
+        const a=document.createElement('a');a.href='data:text/csv,'+encodeURIComponent(csv);a.download='freshbite-orders.csv';a.click();
+        showToast('Orders exported as CSV!');
+    }
+
+    // MENU
+    let menuCat='';
+    function setMenuCat(c,el){
+        menuCat=c;
+        document.querySelectorAll('#menuFilter .pill-btn').forEach(b=>b.classList.remove('active'));
+        el.classList.add('active');renderMenu();
+    }
+    function renderMenu(){
+        const s=(document.getElementById('menuSearch')||{}).value?.toLowerCase()||'';
+        const f=menuItems.filter(m=>(!menuCat||m.cat===menuCat)&&(!s||(m.name+m.cat+m.price).toLowerCase().includes(s)));
+        document.getElementById('menuCount').textContent=f.length+' items';
+        document.getElementById('menuGrid').innerHTML=f.length?f.map(m=>`
+    <div class="item-card">
+      <div class="item-emoji">${m.emoji}</div>
+      <div class="item-name">${m.name}</div>
+      <div class="item-cat">${m.cat}</div>
+      <div class="item-price">${m.price}</div>
+      <div class="item-footer">
+        <span class="badge ${m.status}">${m.status[0].toUpperCase()+m.status.slice(1)}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm" onclick="editMenuItem(${m.id})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteMenuItem(${m.id})">✕</button>
+        </div>
+      </div>
+    </div>`).join(''):'<div class="empty-msg" style="grid-column:1/-1"><div class="empty-icon">🍽</div>No items found.</div>';
+    }
+
+    function openAddItem(){
+        openModal('Add Menu Item',`
+    <div style="display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:end">
+      <div class="form-group"><label>Emoji</label><input type="text" id="m-em" placeholder="🍛" maxlength="2" style="font-size:22px;text-align:center;padding:6px"></div>
+      <div class="form-group"><label>Item Name</label><input type="text" id="m-nm" placeholder="e.g. Masala Chai"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group"><label>Category</label><select id="m-cat"><option>Main</option><option>Snacks</option><option>Drinks</option></select></div>
+      <div class="form-group"><label>Price</label><input type="text" id="m-pr" placeholder="₹0"></div>
+    </div>`,'Add Item',()=>{
+            const nm=document.getElementById('m-nm').value.trim();
+            if(!nm){showToast('Please enter an item name.');return;}
+            menuItems.push({id:Math.max(...menuItems.map(x=>x.id))+1,emoji:document.getElementById('m-em').value||'🍽',name:nm,cat:document.getElementById('m-cat').value,price:document.getElementById('m-pr').value||'₹0',status:'available'});
+            renderMenu();showToast('Menu item added!');
+        });
+    }
+
+    function editMenuItem(id){
+        const m=menuItems.find(x=>x.id===id);if(!m)return;
+        openModal('Edit Menu Item',`
+    <div style="display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:end">
+      <div class="form-group"><label>Emoji</label><input type="text" id="m-em" value="${m.emoji}" maxlength="2" style="font-size:22px;text-align:center;padding:6px"></div>
+      <div class="form-group"><label>Item Name</label><input type="text" id="m-nm" value="${m.name}"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group"><label>Category</label><select id="m-cat"><option ${m.cat==='Main'?'selected':''}>Main</option><option ${m.cat==='Snacks'?'selected':''}>Snacks</option><option ${m.cat==='Drinks'?'selected':''}>Drinks</option></select></div>
+      <div class="form-group"><label>Price</label><input type="text" id="m-pr" value="${m.price}"></div>
+    </div>
+    <div class="form-group"><label>Status</label><select id="m-st"><option value="available" ${m.status==='available'?'selected':''}>Available</option><option value="unavailable" ${m.status==='unavailable'?'selected':''}>Unavailable</option></select></div>`,'Save Changes',()=>{
+            m.emoji=document.getElementById('m-em').value||m.emoji;
+            m.name=document.getElementById('m-nm').value||m.name;
+            m.cat=document.getElementById('m-cat').value;
+            m.price=document.getElementById('m-pr').value||m.price;
+            m.status=document.getElementById('m-st').value;
+            renderMenu();showToast('Item updated!');
+        });
+    }
+
+    function deleteMenuItem(id){
+        openModal('Remove Item','<p style="font-size:13.5px;color:var(--muted)">Remove this menu item? This cannot be undone.</p>','Remove',()=>{
+            menuItems.splice(menuItems.findIndex(x=>x.id===id),1);renderMenu();showToast('Item removed.');
+        });
+    }
+
+    // CUSTOMERS
+    function renderCustomers(){
+        const s=(document.getElementById('custSearch')||{}).value?.toLowerCase()||'';
+        const f=customers.filter(c=>!s||(c.name+c.phone+c.status).toLowerCase().includes(s));
+        const {cur,per}=pages.cust,st=(cur-1)*per,sl=f.slice(st,st+per);
+        document.getElementById('custTable').innerHTML=sl.map(c=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px"><div class="cust-avatar">${c.initials}</div><span style="font-weight:500">${c.name}</span></div></td>
+      <td style="color:var(--muted);font-size:13px">${c.phone}</td>
+      <td>${c.orders}</td><td style="font-weight:500">${c.spent}</td>
+      <td style="color:var(--muted);font-size:13px">${c.last}</td>
+      <td><span class="badge ${c.status}">${c.status[0].toUpperCase()+c.status.slice(1)}</span></td>
+      <td><button class="btn btn-sm" onclick="viewCustomer('${c.name}')">View</button></td>
+    </tr>`).join('');
+        document.getElementById('custCount').textContent=`Showing ${Math.min(st+1,f.length||1)}–${Math.min(st+per,f.length)} of ${f.length}`;
+        document.getElementById('custEmpty').style.display=f.length?'none':'block';
+        document.getElementById('custPrev').disabled=cur===1;
+        document.getElementById('custNext').disabled=st+per>=f.length;
+    }
+
+    function viewCustomer(name){
+        const c=customers.find(x=>x.name===name);if(!c)return;
+        openModal(c.name,`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <div class="cust-avatar" style="width:44px;height:44px;font-size:16px">${c.initials}</div>
+      <div><div style="font-size:15px;font-weight:600">${c.name}</div><div style="font-size:12px;color:var(--muted)">${c.phone}</div></div>
+      <span class="badge ${c.status}" style="margin-left:auto">${c.status}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Total Orders</div><div style="font-size:20px;font-weight:600;margin-top:4px">${c.orders}</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Total Spent</div><div style="font-size:20px;font-weight:600;margin-top:4px">${c.spent}</div></div>
+    </div>
+    <div style="padding:12px;background:var(--surface2);border-radius:8px;font-size:13px;color:var(--muted)">Last order: <span style="color:var(--text);font-weight:500">${c.last}</span></div>`,
+            'Close',null);
+    }
+
+    function openAddCustomer(){
+        openModal('Add Customer',`
+    <div class="form-group"><label>Full Name</label><input type="text" id="m-cn" placeholder="e.g. Rahul Sharma"></div>
+    <div class="form-group"><label>Phone</label><input type="tel" id="m-cp" placeholder="+91 98000 00000"></div>`,'Add Customer',()=>{
+            const n=document.getElementById('m-cn').value.trim();
+            if(!n){showToast('Please enter a name.');return;}
+            customers.unshift({name:n,initials:n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2),phone:document.getElementById('m-cp').value||'—',orders:0,spent:'₹0',last:'Never',status:'active'});
+            renderCustomers();showToast('Customer added!');
+        });
+    }
+
+    // PAGINATION
+    function changePage(key,dir){
+        pages[key].cur=Math.max(1,pages[key].cur+dir);
+        if(key==='dash')renderDashTable();
+        if(key==='ord')renderOrdersTable();
+        if(key==='cust')renderCustomers();
+    }
+
+    // SETTINGS
+    function saveSettings(){showToast('Settings saved successfully!');}
+    function exportReport(){showToast('Report exported!');}
+    function confirmReset(){
+        openModal('Reset Data','<p style="font-size:13.5px;color:var(--muted)">This will reset all dashboard data. Are you sure?</p>','Reset',()=>showToast('Dashboard reset.'));
+    }
+
+    // INIT
+    buildSalesChart();
+    buildItemChart();
+    renderDashTable();
+</script>
+</body>
+</html>
